@@ -130,3 +130,8 @@ extension-dev: $(SKAFFOLD) $(HELM) $(KUBECTL)
 
 extension-down: $(SKAFFOLD) $(HELM) $(KUBECTL)
 	$(SKAFFOLD) delete --kubeconfig=$(RUNTIME_KUBECONFIG)
+
+.PHONY: run-reporting-service
+run-reporting-service:
+	@bash $(HACK_DIR)/prepare-reporting-service-dev.sh
+	go run ./cmd/$(REPORTING_SERVICE_NAME) --config=example/$(REPORTING_SERVICE_NAME)-config.yaml
