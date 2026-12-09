@@ -7,7 +7,9 @@ ENSURE_GARDENER_TOOLS       := $(shell go get github.com/gardener/gardener/hack/
 GARDENER_HACK_DIR           := $(shell go list -m -f "{{.Dir}}" github.com/gardener/gardener)/hack
 EXTENSION_PREFIX            := gardener-extension
 NAME                        := diki
+REPORTING_SERVICE_NAME      := diki-reporting-service
 IMAGE                       := europe-docker.pkg.dev/gardener-project/public/gardener/extensions/diki
+REPORTING_SERVICE_IMAGE     := europe-docker.pkg.dev/gardener-project/public/gardener/extensions/$(REPORTING_SERVICE_NAME)
 REPO_ROOT                   := $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
 HACK_DIR                    := $(REPO_ROOT)/hack
 VERSION                     := $(shell cat "$(REPO_ROOT)/VERSION")
@@ -45,6 +47,7 @@ docker-login:
 .PHONY: docker-images
 docker-images:
 	@docker build --build-arg EFFECTIVE_VERSION=$(EFFECTIVE_VERSION) -t $(IMAGE):$(IMAGE_TAG) -f Dockerfile -m 6g --target $(NAME) .
+	@docker build --build-arg EFFECTIVE_VERSION=$(EFFECTIVE_VERSION) -t $(REPORTING_SERVICE_IMAGE):$(IMAGE_TAG) -f Dockerfile -m 6g --target $(REPORTING_SERVICE_NAME) .
 
 #####################################################################
 # Rules for verification, formatting, linting, testing and cleaning #

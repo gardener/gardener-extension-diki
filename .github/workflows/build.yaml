@@ -72,6 +72,9 @@ jobs:
           - name: gardener-extension-diki
             target: diki
             oci-repository: gardener/extensions/diki
+          - name: diki-reporting-service
+            target: diki-reporting-service
+            oci-repository: gardener/extensions/diki-reporting-service
     with:
       name: ${{ matrix.args.name }}
       version: ${{ needs.prepare.outputs.version }}
