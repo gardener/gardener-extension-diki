@@ -1,0 +1,32 @@
+apiVersion: config.service.diki.gardener.cloud/v1alpha1
+kind: ReportingServiceConfiguration
+log:
+  level: debug
+  format: json
+server:
+  api:
+    bindAddress: ":8443"
+    tls:
+      certFile: dev/diki-reporting-service/cert.pem
+      keyFile: dev/diki-reporting-service/key.pem
+  health:
+    bindAddress: ":8080"
+ingest:
+  maxReportSize: 64Mi
+auth:
+  workloadIdentity:
+    issuer: https://discovery.ingress.garden.example.com/garden/workload-identity/issuer
+    audiences:
+    - diki-reporting-service
+    allowedIdentities:
+    - namespace: garden
+      name: diki-reporting-service
+      uid: 00000000-0000-0000-0000-000000000000
+  garden:
+    kubeconfigPath: dev/diki-reporting-service/garden-kubeconfig
+objectStore:
+  s3:
+    bucket: diki-reports
+    region: us-east-1
+    endpoint: http://127.0.0.1:9000
+    credentialsFile: dev/diki-reporting-service/s3-credentials
