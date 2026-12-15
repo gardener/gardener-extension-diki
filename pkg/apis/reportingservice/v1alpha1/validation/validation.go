@@ -12,7 +12,9 @@ import (
 	"strconv"
 
 	"github.com/gardener/gardener/pkg/logger"
+	"github.com/google/uuid"
 	apivalidation "k8s.io/apimachinery/pkg/api/validation"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 
@@ -115,6 +117,7 @@ func validateWorkloadIdentityAuth(auth *reportingservicev1alpha1.WorkloadIdentit
 	if len(auth.AllowedIdentities) == 0 {
 		allErrs = append(allErrs, field.Required(fldPath.Child("allowedIdentities"), "at least one identity must be set"))
 	}
+	uids := sets.New[types.UID]()
 	for i, identity := range auth.AllowedIdentities {
 		idxPath := fldPath.Child("allowedIdentities").Index(i)
 
@@ -128,12 +131,25 @@ func validateWorkloadIdentityAuth(auth *reportingservicev1alpha1.WorkloadIdentit
 				allErrs = append(allErrs, field.Invalid(idxPath.Child("name"), identity.Name, msg))
 			}
 		}
-		if len(identity.UID) == 0 {
+		switch {
+		case len(identity.UID) == 0:
 			allErrs = append(allErrs, field.Required(idxPath.Child("uid"), "must be set"))
+		case !isCanonicalUUID(string(identity.UID)):
+			allErrs = append(allErrs, field.Invalid(idxPath.Child("uid"), identity.UID, "must be a lowercase UUID in the form xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"))
+		case uids.Has(identity.UID):
+			allErrs = append(allErrs, field.Duplicate(idxPath.Child("uid"), identity.UID))
+		default:
+			uids.Insert(identity.UID)
 		}
 	}
 
 	return allErrs
+}
+
+// isCanonicalUUID returns whether s is a UUID in the form used for Kubernetes UIDs and the token claims.
+func isCanonicalUUID(s string) bool {
+	u, err := uuid.Parse(s)
+	return err == nil && u.String() == s
 }
 
 func validateGardenAuth(auth *reportingservicev1alpha1.GardenAuthConfiguration, fldPath *field.Path) field.ErrorList {
@@ -157,9 +173,8 @@ func validateS3(s3 *reportingservicev1alpha1.S3Configuration, fldPath *field.Pat
 		allErrs = append(allErrs, field.Required(fldPath.Child("credentialsFile"), "must be set"))
 	}
 	if s3.Endpoint != nil {
-		allErrs = append(allErrs, validateURL(*s3.Endpoint, fldPath.Child("endpoint"), "https", "http")...)
+		allErrs = append(allErrs, validateURL(*s3.Endpoint, fldPath.Child("endpoint"), "https")...)
 	}
-	// The ServiceAccount token is sent to the STS endpoint, so it must never be sent unencrypted.
 	if s3.STSEndpoint != nil {
 		allErrs = append(allErrs, validateURL(*s3.STSEndpoint, fldPath.Child("stsEndpoint"), "https")...)
 	}

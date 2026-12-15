@@ -28,5 +28,5 @@ objectStore:
   s3:
     bucket: diki-reports
     region: us-east-1
-    endpoint: http://127.0.0.1:9000
+    endpoint: https://127.0.0.1:9000
     credentialsFile: dev/diki-reporting-service/s3-credentials

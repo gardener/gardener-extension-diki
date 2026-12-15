@@ -60,7 +60,7 @@ var _ = Describe("ValidateReportingServiceConfiguration", func() {
 	})
 
 	It("should allow custom object store endpoints", func() {
-		cfg.ObjectStore.S3.Endpoint = ptr.To("http://minio.local:9000")
+		cfg.ObjectStore.S3.Endpoint = ptr.To("https://minio.local:9000")
 		cfg.ObjectStore.S3.STSEndpoint = ptr.To("https://sts.example.com")
 
 		Expect(ValidateReportingServiceConfiguration(cfg)).To(BeEmpty())
@@ -68,6 +68,14 @@ var _ = Describe("ValidateReportingServiceConfiguration", func() {
 
 	It("should allow omitting the max report size", func() {
 		cfg.Ingest.MaxReportSize = nil
+
+		Expect(ValidateReportingServiceConfiguration(cfg)).To(BeEmpty())
+	})
+
+	It("should allow allowed identities with the same name but different UIDs", func() {
+		recreated := cfg.Auth.WorkloadIdentity.AllowedIdentities[0]
+		recreated.UID = "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e"
+		cfg.Auth.WorkloadIdentity.AllowedIdentities = append(cfg.Auth.WorkloadIdentity.AllowedIdentities, recreated)
 
 		Expect(ValidateReportingServiceConfiguration(cfg)).To(BeEmpty())
 	})
@@ -118,6 +126,14 @@ var _ = Describe("ValidateReportingServiceConfiguration", func() {
 			func() { cfg.Auth.WorkloadIdentity.AllowedIdentities[0].Name = "Foo_Bar" }, field.ErrorTypeInvalid, "auth.workloadIdentity.allowedIdentities[0].name"),
 		Entry("allowed identity without UID",
 			func() { cfg.Auth.WorkloadIdentity.AllowedIdentities[0].UID = "" }, field.ErrorTypeRequired, "auth.workloadIdentity.allowedIdentities[0].uid"),
+		Entry("allowed identity with a UID that is not a UUID",
+			func() { cfg.Auth.WorkloadIdentity.AllowedIdentities[0].UID = "foo" }, field.ErrorTypeInvalid, "auth.workloadIdentity.allowedIdentities[0].uid"),
+		Entry("allowed identity with an uppercase UID",
+			func() { cfg.Auth.WorkloadIdentity.AllowedIdentities[0].UID = "8A5B3C4D-1E2F-4A5B-9C8D-7E6F5A4B3C2D" }, field.ErrorTypeInvalid, "auth.workloadIdentity.allowedIdentities[0].uid"),
+		Entry("duplicate allowed identity UID",
+			func() {
+				cfg.Auth.WorkloadIdentity.AllowedIdentities = append(cfg.Auth.WorkloadIdentity.AllowedIdentities, cfg.Auth.WorkloadIdentity.AllowedIdentities[0])
+			}, field.ErrorTypeDuplicate, "auth.workloadIdentity.allowedIdentities[1].uid"),
 
 		Entry("missing garden kubeconfig",
 			func() { cfg.Auth.Garden.KubeconfigPath = "" }, field.ErrorTypeRequired, "auth.garden.kubeconfigPath"),
@@ -130,6 +146,8 @@ var _ = Describe("ValidateReportingServiceConfiguration", func() {
 			func() { cfg.ObjectStore.S3.CredentialsFile = "" }, field.ErrorTypeRequired, "objectStore.s3.credentialsFile"),
 		Entry("endpoint without host",
 			func() { cfg.ObjectStore.S3.Endpoint = ptr.To("https://") }, field.ErrorTypeInvalid, "objectStore.s3.endpoint"),
+		Entry("endpoint without https",
+			func() { cfg.ObjectStore.S3.Endpoint = ptr.To("http://s3.example.com") }, field.ErrorTypeInvalid, "objectStore.s3.endpoint"),
 		Entry("STS endpoint without https",
 			func() { cfg.ObjectStore.S3.STSEndpoint = ptr.To("http://sts.example.com") }, field.ErrorTypeInvalid, "objectStore.s3.stsEndpoint"),
 	)
