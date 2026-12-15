@@ -27,8 +27,9 @@ const (
 	shutdownTimeout   = 30 * time.Second
 
 	// The API server reads and writes complete reports, which can be large.
+	// Both deadlines start when the request is read, so the write timeout also covers storing the report.
 	apiReadTimeout  = 2 * time.Minute
-	apiWriteTimeout = 2 * time.Minute
+	apiWriteTimeout = 3 * time.Minute
 
 	healthReadTimeout  = 30 * time.Second
 	healthWriteTimeout = 30 * time.Second
@@ -81,6 +82,8 @@ func (s *Server) Handle(pattern string, handler http.Handler) {
 }
 
 // AddReadyzCheck adds a check to the /readyz endpoint. AddReadyzCheck must be called before Start.
+// TODO(AleksandarSavchev): Add a readyz check for the sync of the Project informer, e.g. with
+// gardenerhealthz.NewCacheSyncHealthz, once retrieve authorization is implemented (https://github.com/gardener/gardener-extension-diki/issues/66).
 func (s *Server) AddReadyzCheck(name string, check healthz.Checker) error {
 	if _, ok := s.readyzChecks[name]; ok {
 		return fmt.Errorf("readyz check %q already exists", name)
@@ -93,7 +96,7 @@ func (s *Server) AddReadyzCheck(name string, check healthz.Checker) error {
 // Start starts the API and health servers. It blocks until ctx is cancelled or one of the servers fails, and shuts
 // both servers down gracefully before returning.
 func (s *Server) Start(ctx context.Context) error {
-	certWatcher, err := certwatcher.New(s.opts.TLSCertFile, s.opts.TLSKeyFile)
+	certWatcher, err := certwatcher.New(s.opts.TLS.CertFile, s.opts.TLS.KeyFile)
 	if err != nil {
 		return fmt.Errorf("failed to load TLS certificate: %w", err)
 	}
@@ -127,6 +130,9 @@ func (s *Server) Start(ctx context.Context) error {
 		IdleTimeout:       idleTimeout,
 	}
 
+	// Set before the goroutines start, so that it cannot overwrite the false stored on shutdown.
+	s.apiServing.Store(true)
+
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
 		return certWatcher.Start(gctx)
@@ -149,7 +155,6 @@ func (s *Server) Start(ctx context.Context) error {
 
 		return errors.Join(apiServer.Shutdown(shutdownCtx), healthServer.Shutdown(shutdownCtx))
 	})
-	s.apiServing.Store(true)
 
 	return g.Wait()
 }
@@ -161,11 +166,9 @@ func (s *Server) healthHandler() http.Handler {
 		readyz = &healthz.Handler{Checks: maps.Clone(s.readyzChecks)}
 	)
 
-	for path, handler := range map[string]http.Handler{"/healthz": livez, "/readyz": readyz} {
-		// healthz.Handler serves the aggregated result on its root and the individual checks on sub-paths.
-		mux.Handle(path, http.StripPrefix(path, handler))
-		mux.Handle(path+"/", http.StripPrefix(path, handler))
-	}
+	// healthz.Handler serves the result of all checks on its root path.
+	mux.Handle("/healthz", http.StripPrefix("/healthz", livez))
+	mux.Handle("/readyz", http.StripPrefix("/readyz", readyz))
 
 	return mux
 }

@@ -26,7 +26,7 @@ func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   Name,
 		Short: "Launch the " + Name,
-		Long:  "The " + Name + " stores diki compliance scan reports in an object store and serves them to authorized users.",
+		Long:  "The " + Name + " stores diki compliance scan reports and serves them to authorized users.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			log, err := initrun.InitRun(cmd, opts, Name)

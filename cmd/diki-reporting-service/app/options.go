@@ -25,7 +25,7 @@ func init() {
 	configScheme := runtime.NewScheme()
 	utilruntime.Must(reportingservicev1alpha1.AddToScheme(configScheme))
 	// Unknown and duplicate fields are rejected, so that misspelled settings are not silently ignored.
-	configDecoder = serializer.NewCodecFactory(configScheme, serializer.EnableStrict).UniversalDecoder()
+	configDecoder = serializer.NewCodecFactory(configScheme, serializer.EnableStrict).UniversalDecoder(reportingservicev1alpha1.SchemeGroupVersion)
 }
 
 type options struct {
