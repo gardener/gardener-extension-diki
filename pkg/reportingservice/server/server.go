@@ -38,12 +38,18 @@ const (
 type Options struct {
 	// APIBindAddress is the TCP address of the API server.
 	APIBindAddress string
-	// TLSCertFile is the path to the server certificate of the API server.
-	TLSCertFile string
-	// TLSKeyFile is the path to the private key of the API server certificate.
-	TLSKeyFile string
+	// TLS contains the server certificate of the API server.
+	TLS TLSOptions
 	// HealthBindAddress is the TCP address of the health server.
 	HealthBindAddress string
+}
+
+// TLSOptions contains the paths to the server certificate and its private key.
+type TLSOptions struct {
+	// CertFile is the path to the server certificate.
+	CertFile string
+	// KeyFile is the path to the private key of the server certificate.
+	KeyFile string
 }
 
 // Server runs the API server, which serves the ingest and retrieve endpoints over TLS, and the health server, which

@@ -129,10 +129,10 @@ type S3Configuration struct {
 	Bucket string `json:"bucket"`
 	// Region is the region of the bucket.
 	Region string `json:"region"`
-	// Endpoint is the endpoint of an S3-compatible object store, e.g. Ceph RGW or MinIO. Leave empty for AWS S3.
+	// Endpoint is the https endpoint of an S3-compatible object store, e.g. Ceph RGW or MinIO. Leave empty for AWS S3.
 	// +optional
 	Endpoint *string `json:"endpoint,omitempty"`
-	// STSEndpoint is the STS endpoint of an S3-compatible object store. Leave empty for AWS.
+	// STSEndpoint is the https STS endpoint of an S3-compatible object store. Leave empty for AWS.
 	// +optional
 	STSEndpoint *string `json:"stsEndpoint,omitempty"`
 	// CredentialsFile is the path to the AWS shared config file containing the credentials for the object store.

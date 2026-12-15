@@ -53,9 +53,11 @@ var _ = Describe("Server", func() {
 		healthClient = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 
 		opts = server.Options{
-			APIBindAddress:    freeAddress(),
-			TLSCertFile:       certFile,
-			TLSKeyFile:        keyFile,
+			APIBindAddress: freeAddress(),
+			TLS: server.TLSOptions{
+				CertFile: certFile,
+				KeyFile:  keyFile,
+			},
 			HealthBindAddress: freeAddress(),
 		}
 		apiBase = "https://" + opts.APIBindAddress
@@ -96,7 +98,7 @@ var _ = Describe("Server", func() {
 	})
 
 	It("should fail to start if the TLS certificate cannot be loaded", func() {
-		opts.TLSCertFile = filepath.Join(GinkgoT().TempDir(), "missing.crt")
+		opts.TLS.CertFile = filepath.Join(GinkgoT().TempDir(), "missing.crt")
 		srv := server.New(logr.Discard(), opts)
 
 		Expect(srv.Start(ctx)).To(MatchError(ContainSubstring("failed to load TLS certificate")))

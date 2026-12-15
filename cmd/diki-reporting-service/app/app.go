@@ -46,9 +46,11 @@ func NewCommand() *cobra.Command {
 
 func run(ctx context.Context, log logr.Logger, cfg *reportingservicev1alpha1.ReportingServiceConfiguration) error {
 	srv := server.New(log.WithName("server"), server.Options{
-		APIBindAddress:    cfg.Server.API.BindAddress,
-		TLSCertFile:       cfg.Server.API.TLS.CertFile,
-		TLSKeyFile:        cfg.Server.API.TLS.KeyFile,
+		APIBindAddress: cfg.Server.API.BindAddress,
+		TLS: server.TLSOptions{
+			CertFile: cfg.Server.API.TLS.CertFile,
+			KeyFile:  cfg.Server.API.TLS.KeyFile,
+		},
 		HealthBindAddress: cfg.Server.Health.BindAddress,
 	})
 
