@@ -26,7 +26,7 @@ spec:
         {{- if .Values.metrics.enableScraping }}
         prometheus.io/name: "{{ .Release.Name }}"
         prometheus.io/scrape: "true"
-        prometheus.io/port: "{{ .Values.metrics.port }}"
+        prometheus.io/port: "{{ tpl .Values.metrics.port . }}"
         {{- end }}
       labels:
         app.kubernetes.io/name: gardener-extension-diki
@@ -57,9 +57,9 @@ spec:
         - --ignore-operation-annotation={{ .Values.controllers.ignoreOperationAnnotation }}
         - --leader-election-id={{ include "leaderelection.id" . }}
         {{- if .Values.metrics.port }}
-        - --metrics-bind-address=:{{ .Values.metrics.port }}
+        - --metrics-bind-address=:{{ tpl .Values.metrics.port . }}
         {{- end }}
-        - --health-bind-address=:{{ .Values.healthPort }}
+        - --health-bind-address=:{{ tpl .Values.healthPort . }}
         - --gardener-version={{ .Values.gardener.version }}
         env:
         - name: LEADER_ELECTION_NAMESPACE
@@ -78,13 +78,13 @@ spec:
         livenessProbe:
           httpGet:
             path: /healthz
-            port: {{ .Values.healthPort }}
+            port: {{ tpl .Values.healthPort . }}
             scheme: HTTP
           initialDelaySeconds: 10
         readinessProbe:
           httpGet:
             path: /readyz
-            port: {{ .Values.healthPort }}
+            port: {{ tpl .Values.healthPort . }}
             scheme: HTTP
           initialDelaySeconds: 5
         {{- if .Values.resources }}

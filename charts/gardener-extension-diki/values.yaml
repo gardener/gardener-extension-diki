@@ -9,7 +9,7 @@ replicaCount: 1
 metrics:
   enableScraping: true
   # default metrics endpoint in controller-runtime
-  port: 8080
+  port: "{{ index .Values.usablePorts 0 }}"
 
 resources:
   requests:
@@ -25,7 +25,7 @@ vpa:
   updatePolicy:
     updateMode: "InPlaceOrRecreate"
 
-healthPort: 8081
+healthPort: "{{ index .Values.usablePorts 2 }}"
 
 controllers:
   extension:
@@ -47,3 +47,8 @@ imageVectorOverwrite: {}
 
 gardener:
   version: ""
+
+usablePorts:
+- 8080  # metrics
+- 10250 # webhook server
+- 8081  # healthcheck
