@@ -28,6 +28,7 @@ The extension follows the standard Gardener extension contract as described in
 **Local Setup and Development:**
 
 - [Deploying Diki Extension Locally](./docs/development/getting-started-locally.md) - Learn how to set up a local development environment
+- [Running Diki Reporting Service Locally](./docs/development/reporting-service-locally.md) - Learn how to run the diki-reporting-service as a local process
 
 ## Feedback and Support
 

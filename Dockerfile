@@ -26,3 +26,9 @@ FROM base AS diki
 
 COPY --from=builder /go/bin/gardener-extension-diki /gardener-extension-diki
 ENTRYPOINT ["/gardener-extension-diki"]
+
+############# diki-reporting-service
+FROM base AS diki-reporting-service
+
+COPY --from=builder /go/bin/diki-reporting-service /diki-reporting-service
+ENTRYPOINT ["/diki-reporting-service"]
