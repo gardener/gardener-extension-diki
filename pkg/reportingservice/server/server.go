@@ -167,8 +167,8 @@ func (s *Server) healthHandler() http.Handler {
 	)
 
 	// healthz.Handler serves the result of all checks on its root path.
-	mux.Handle("/healthz", http.StripPrefix("/healthz", livez))
-	mux.Handle("/readyz", http.StripPrefix("/readyz", readyz))
+	mux.Handle("GET /healthz", http.StripPrefix("/healthz", livez))
+	mux.Handle("GET /readyz", http.StripPrefix("/readyz", readyz))
 
 	return mux
 }
