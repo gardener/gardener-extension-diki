@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net"
 	"net/http"
 	"sync/atomic"
 	"time"
@@ -101,17 +100,8 @@ func (s *Server) Start(ctx context.Context) error {
 		return fmt.Errorf("failed to load TLS certificate: %w", err)
 	}
 
-	var listenConfig net.ListenConfig
-	apiListener, err := listenConfig.Listen(ctx, "tcp", s.opts.APIBindAddress)
-	if err != nil {
-		return fmt.Errorf("failed to listen on API bind address %q: %w", s.opts.APIBindAddress, err)
-	}
-	healthListener, err := listenConfig.Listen(ctx, "tcp", s.opts.HealthBindAddress)
-	if err != nil {
-		return errors.Join(fmt.Errorf("failed to listen on health bind address %q: %w", s.opts.HealthBindAddress, err), apiListener.Close())
-	}
-
 	apiServer := &http.Server{
+		Addr:    s.opts.APIBindAddress,
 		Handler: s.apiMux,
 		TLSConfig: &tls.Config{
 			MinVersion:     tls.VersionTLS12,
@@ -123,6 +113,7 @@ func (s *Server) Start(ctx context.Context) error {
 		IdleTimeout:       idleTimeout,
 	}
 	healthServer := &http.Server{
+		Addr:              s.opts.HealthBindAddress,
 		Handler:           s.healthHandler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       healthReadTimeout,
@@ -138,12 +129,12 @@ func (s *Server) Start(ctx context.Context) error {
 		return certWatcher.Start(gctx)
 	})
 	g.Go(func() error {
-		s.log.Info("Starting API server", "address", apiListener.Addr().String())
-		return ignoreServerClosed(apiServer.ServeTLS(apiListener, "", ""))
+		s.log.Info("Starting API server", "address", s.opts.APIBindAddress)
+		return ignoreServerClosed(apiServer.ListenAndServeTLS("", ""))
 	})
 	g.Go(func() error {
-		s.log.Info("Starting health server", "address", healthListener.Addr().String())
-		return ignoreServerClosed(healthServer.Serve(healthListener))
+		s.log.Info("Starting health server", "address", s.opts.HealthBindAddress)
+		return ignoreServerClosed(healthServer.ListenAndServe())
 	})
 	g.Go(func() error {
 		<-gctx.Done()
