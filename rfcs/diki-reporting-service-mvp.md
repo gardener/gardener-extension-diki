@@ -1,6 +1,45 @@
 # Diki-reporting-service
 
-![diki-reporting-service](./images/diki-reporting-service.png)
+```mermaid
+flowchart LR
+  subgraph seeds["Seeds"]
+    gardenlet["gardenlet"]
+    cp@{ shape: procs, label: "shoot control planes" }
+  end
+
+  subgraph rg["runtime-garden"]
+    api["garden-api"]
+    disc["gardener-discovery-server"]
+    drs["diki-reporting-service"]
+  end
+
+  s3[("S3 object store")]
+  user(["User"])
+
+  gardenlet -. "request WI token" .-> api
+  cp -- "PUT report (WI JWT)" --> drs
+  drs -- "store / read" ---> s3
+  drs -. "TokenReview · SAR" .-> api
+  drs -. "JWKS" .-> disc
+  %% Invisible link keeps the user to the right of the service.
+  disc ~~~ user
+  user -- "retrieve report JSON" --> drs
+
+  classDef box fill:#ffffff,stroke:#8c959f,color:#24292f
+  classDef main fill:#ddf4ff,stroke:#0969da,stroke-width:2px,color:#0a3069,font-weight:bold
+  classDef ext fill:#fff8c5,stroke:#9a6700,color:#3b2300
+  class gardenlet,cp,api,disc box
+  class drs main
+  class s3,user ext
+  style seeds fill:#f6f8fa,stroke:#d0d7de,color:#24292f
+  style rg fill:#f6f8fa,stroke:#d0d7de,color:#24292f
+
+  %% linkStyle indices follow the order of the links above, invisible links included.
+  linkStyle 1 stroke:#0969da,stroke-width:2px
+  linkStyle 2 stroke:#9a6700,stroke-width:2px
+  linkStyle 6 stroke:#1a7f37,stroke-width:2px
+  linkStyle 0,3,4 stroke:#8c959f
+```
 
 Implement `diki-reporting-service`, an HTTP service that allows [diki](https://github.com/gardener/diki) scan jobs to push compliance-scan reports to S3-compatible object storage, and provides operators and dashboards a way to retrieve those reports as JSON, with access gated by the caller's existing Gardener RBAC permissions.
 
