@@ -18,6 +18,8 @@ import (
 	"golang.org/x/sync/errgroup"
 	"sigs.k8s.io/controller-runtime/pkg/certwatcher"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
+
+	"github.com/gardener/gardener-extension-diki/pkg/reportingservice/objectstore"
 )
 
 const (
@@ -55,18 +57,21 @@ type TLSOptions struct {
 // Server runs the API server, which serves the ingest and retrieve endpoints over TLS, and the health server, which
 // serves /healthz and /readyz over plain HTTP.
 type Server struct {
-	log          logr.Logger
-	opts         Options
+	log  logr.Logger
+	opts Options
+	// objectStore is the object store in which the reports are stored.
+	objectStore  *objectstore.Client
 	apiMux       *http.ServeMux
 	readyzChecks map[string]healthz.Checker
 	apiServing   atomic.Bool
 }
 
-// New creates a new Server.
-func New(log logr.Logger, opts Options) *Server {
+// New creates a new Server which stores the reports in the given object store.
+func New(log logr.Logger, objectStore *objectstore.Client, opts Options) *Server {
 	s := &Server{
 		log:          log,
 		opts:         opts,
+		objectStore:  objectStore,
 		apiMux:       http.NewServeMux(),
 		readyzChecks: map[string]healthz.Checker{},
 	}

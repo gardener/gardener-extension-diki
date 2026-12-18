@@ -6,13 +6,16 @@ package app
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/gardener/gardener/cmd/utils/initrun"
 	"github.com/go-logr/logr"
 	"github.com/spf13/cobra"
+	"golang.org/x/sync/errgroup"
 	"k8s.io/component-base/version/verflag"
 
 	reportingservicev1alpha1 "github.com/gardener/gardener-extension-diki/pkg/apis/reportingservice/v1alpha1"
+	"github.com/gardener/gardener-extension-diki/pkg/reportingservice/objectstore"
 	"github.com/gardener/gardener-extension-diki/pkg/reportingservice/server"
 )
 
@@ -45,7 +48,12 @@ func NewCommand() *cobra.Command {
 }
 
 func run(ctx context.Context, log logr.Logger, cfg *reportingservicev1alpha1.ReportingServiceConfiguration) error {
-	srv := server.New(log.WithName("server"), server.Options{
+	objectStore, err := objectstore.New(log.WithName("objectstore"), cfg.ObjectStore.S3)
+	if err != nil {
+		return fmt.Errorf("failed to create object store client: %w", err)
+	}
+
+	srv := server.New(log.WithName("server"), objectStore, server.Options{
 		APIBindAddress: cfg.Server.API.BindAddress,
 		TLS: server.TLSOptions{
 			CertFile: cfg.Server.API.TLS.CertFile,
@@ -54,5 +62,13 @@ func run(ctx context.Context, log logr.Logger, cfg *reportingservicev1alpha1.Rep
 		HealthBindAddress: cfg.Server.Health.BindAddress,
 	})
 
-	return srv.Start(ctx)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return objectStore.Start(gctx)
+	})
+	g.Go(func() error {
+		return srv.Start(gctx)
+	})
+
+	return g.Wait()
 }
