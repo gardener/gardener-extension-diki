@@ -71,7 +71,7 @@ var _ = Describe("Server", func() {
 	}
 
 	It("should serve the API over TLS and shut down gracefully", func() {
-		srv := server.New(logr.Discard(), opts)
+		srv := server.New(logr.Discard(), nil, opts)
 		srv.Handle("GET /v1/test/{id}", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = w.Write([]byte("ok"))
 		}))
@@ -88,7 +88,7 @@ var _ = Describe("Server", func() {
 	})
 
 	It("should report not ready while a readyz check fails", func() {
-		srv := server.New(logr.Discard(), opts)
+		srv := server.New(logr.Discard(), nil, opts)
 		Expect(srv.AddReadyzCheck("failing", func(_ *http.Request) error { return errors.New("not ready") })).To(Succeed())
 
 		start(srv)
@@ -99,7 +99,7 @@ var _ = Describe("Server", func() {
 
 	It("should fail to start if the TLS certificate cannot be loaded", func() {
 		opts.TLS.CertFile = filepath.Join(GinkgoT().TempDir(), "missing.crt")
-		srv := server.New(logr.Discard(), opts)
+		srv := server.New(logr.Discard(), nil, opts)
 
 		Expect(srv.Start(ctx)).To(MatchError(ContainSubstring("failed to load TLS certificate")))
 	})
